@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>課堂小組討論抽題卡</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Noto Sans TC & Fredoka for warm rounded hand-crafted typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FBF7EE;
+      --ink: #3D3733;
+      --pink: #F7B8DC;
+      --yellow: #F6D052;
+      --lavender: #C7C1FA;
+      --coral: #EA5B44;
+      --sky: #CBE0FB;
+      --mint: #7CE4C5;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', 'Fredoka', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle organic paper grain texture overlay */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.35;
+      background-image: radial-gradient(rgba(61, 55, 51, 0.08) 1px, transparent 0),
+                        radial-gradient(rgba(234, 91, 68, 0.05) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    /* Chunky rounded doodle containers matching image_41df00.png */
+    .pastel-card-shell {
+      border: 3.5px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: 0 8px 0 rgba(61, 55, 51, 0.14);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .pastel-pill {
+      border: 3px solid var(--ink);
+      border-radius: 9999px;
+      box-shadow: 0 4px 0 rgba(61, 55, 51, 0.15);
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .pastel-pill:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 0 rgba(61, 55, 51, 0.18);
+    }
+
+    .pastel-pill:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 1px 0 rgba(61, 55, 51, 0.15);
+    }
+
+    .pastel-pill:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Floating corner geometric characters & doodles */
+    @keyframes floatBobSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(2.5deg); }
+    }
+
+    @keyframes floatBobReverse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(9px) rotate(-2.5deg); }
+    }
+
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+
+    .bg-character-top-left {
+      animation: floatBobSlow 5.5s ease-in-out infinite;
+    }
+
+    .bg-character-top-right {
+      animation: floatBobReverse 6.2s ease-in-out infinite;
+    }
+
+    .bg-character-bottom-left {
+      animation: floatBobReverse 5.8s ease-in-out infinite;
+    }
+
+    .bg-character-bottom-right {
+      animation: floatBobSlow 6.5s ease-in-out infinite;
+    }
+
+    .eye-blink {
+      transform-origin: center;
+      animation: blinkEyes 4.8s infinite;
+    }
+
+    /* 3D Card Flip Mechanics */
+    .perspective-container {
+      perspective: 1200px;
+    }
+
+    .mystery-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3.45;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      .mystery-card {
+        aspect-ratio: 1 / 1.08;
+      }
+    }
+
+    .mystery-card:hover:not(.is-drawn):not(.is-shuffling) {
+      transform: translateY(-8px) rotate(-1.5deg) scale(1.025);
+    }
+
+    .mystery-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 3.5px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: 0 8px 0 rgba(61, 55, 51, 0.14);
+      overflow: hidden;
+    }
+
+    .card-back {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+    }
+
+    .card-front-inner {
+      flex: 1;
+      background-color: var(--bg-cream);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Shuffle animation */
+    @keyframes shuffleBounce {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-14px, -10px) rotate(-6deg) scale(0.96); }
+      45% { transform: translate(16px, 6px) rotate(7deg) scale(1.03); }
+      70% { transform: translate(-10px, 8px) rotate(-4deg) scale(0.98); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+
+    .is-shuffling {
+      animation: shuffleBounce 0.65s ease-in-out;
+    }
+
+    /* Urgent timer pulse */
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .timer-urgent {
+      animation: pulseUrgent 0.7s ease-in-out infinite;
+      color: #EA5B44 !important;
+    }
+
+    /* Group pill active highlight */
+    .group-pill.active {
+      background-color: var(--yellow) !important;
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 6px 0 rgba(61, 55, 51, 0.2);
+    }
+
+    /* Modal Backdrop & Entrance */
+    .modal-backdrop {
+      background-color: rgba(61, 55, 51, 0.55);
+      backdrop-filter: blur(5px);
+    }
+
+    @keyframes modalPopIn {
+      0% { transform: scale(0.82) translateY(18px); opacity: 0; }
+      75% { transform: scale(1.02) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-pop {
+      animation: modalPopIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between p-3 sm:p-5 lg:p-6">
+  <!-- Organic Paper Grain Overlay -->
+  <div class="paper-grain"></div>
+
+  <!-- Confetti Burst Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING GEOMETRIC CHARACTERS & HAND-DRAWN DOODLES (image_41df00.png) -->
+  <!-- ===================================================================== -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <!-- Top-Left: Soft Bubblegum Pink Rounded Hexagon Character -->
+    <div class="bg-character-top-left absolute -top-6 -left-6 sm:-top-4 sm:-left-4 w-28 h-28 sm:w-40 sm:h-40 lg:w-48 lg:h-48 opacity-95">
+      <svg viewBox="0 0 200 200" class="w-full h-full">
+        <path d="M58 24 C72 16 128 16 142 24 L176 74 C184 86 184 114 176 126 L142 176 C128 184 72 184 58 176 L24 126 C16 114 16 86 24 74 Z"
+              fill="#F7B8DC" transform="rotate(-12 100 100)"/>
+        <!-- Eyebrows -->
+        <path d="M58 66 Q72 60 84 65" fill="none" stroke="#3D3733" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M114 63 Q128 58 140 64" fill="none" stroke="#3D3733" stroke-width="5.5" stroke-linecap="round"/>
+        <!-- Big Googly Eyes -->
+        <g class="eye-blink">
+          <circle cx="74" cy="96" r="20" fill="#FFFFFF"/>
+          <circle cx="68" cy="98" r="11" fill="#1E1B18"/>
+          <circle cx="124" cy="94" r="20" fill="#FFFFFF"/>
+          <circle cx="117" cy="96" r="11" fill="#1E1B18"/>
+        </g>
+        <!-- Cute Smile -->
+        <path d="M90 123 Q100 130 110 123" fill="none" stroke="#3D3733" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Top-Right: Coral Terracotta Red Peeking Circle Character -->
+    <div class="bg-character-top-right absolute -top-8 -right-8 sm:-top-6 sm:-right-6 w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 opacity-95">
+      <svg viewBox="0 0 200 200" class="w-full h-full">
+        <circle cx="115" cy="85" r="85" fill="#EA5B44"/>
+        <g transform="rotate(35 115 85)">
+          <path d="M72 62 Q86 56 98 62" fill="none" stroke="#3D3733" stroke-width="5" stroke-linecap="round"/>
+          <path d="M124 62 Q138 56 150 62" fill="none" stroke="#3D3733" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="86" cy="88" r="18" fill="#FFFFFF"/>
+          <circle cx="82" cy="92" r="10" fill="#1E1B18"/>
+          <circle cx="136" cy="88" r="18" fill="#FFFFFF"/>
+          <circle cx="132" cy="92" r="10" fill="#1E1B18"/>
+          <path d="M102 115 Q112 122 122 115" fill="none" stroke="#3D3733" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Bottom-Left: Sunny Mustard Yellow Smiling Hexagon Character -->
+    <div class="bg-character-bottom-left absolute -bottom-10 -left-8 sm:-bottom-8 sm:-left-6 w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 opacity-95">
+      <svg viewBox="0 0 200 200" class="w-full h-full">
+        <path d="M88 18 C96 14 104 14 112 18 L168 50 C176 55 180 62 180 71 L180 132 C180 141 176 148 168 153 L112 185 C104 189 96 189 88 185 L32 153 C24 148 20 141 20 132 L20 71 C20 62 24 55 32 50 Z"
+              fill="#F6D052"/>
+        <!-- Eyebrows -->
+        <path d="M62 72 Q75 66 86 71" fill="none" stroke="#3D3733" stroke-width="5" stroke-linecap="round"/>
+        <path d="M114 71 Q125 66 138 72" fill="none" stroke="#3D3733" stroke-width="5" stroke-linecap="round"/>
+        <!-- Eyes -->
+        <g class="eye-blink">
+          <circle cx="75" cy="98" r="18" fill="#FFFFFF"/>
+          <circle cx="75" cy="95" r="10" fill="#1E1B18"/>
+          <circle cx="125" cy="98" r="18" fill="#FFFFFF"/>
+          <circle cx="125" cy="95" r="10" fill="#1E1B18"/>
+        </g>
+        <!-- Wide Happy Smile -->
+        <path d="M62 126 Q100 152 138 126" fill="none" stroke="#3D3733" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Bottom-Right: Periwinkle Lavender Four-Leaf Clover Character -->
+    <div class="bg-character-bottom-right absolute -bottom-8 -right-8 sm:-bottom-6 sm:-right-6 w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 opacity-95">
+      <svg viewBox="0 0 200 200" class="w-full h-full">
+        <g transform="rotate(-14 100 100)">
+          <circle cx="72" cy="72" r="46" fill="#C7C1FA"/>
+          <circle cx="128" cy="72" r="46" fill="#C7C1FA"/>
+          <circle cx="72" cy="128" r="46" fill="#C7C1FA"/>
+          <circle cx="128" cy="128" r="46" fill="#C7C1FA"/>
+          <!-- Eyebrows -->
+          <path d="M66 64 Q78 58 90 63" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M112 63 Q124 58 136 64" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Eyes -->
+          <g class="eye-blink">
+            <circle cx="82" cy="90" r="17" fill="#FFFFFF"/>
+            <circle cx="87" cy="90" r="9.5" fill="#1E1B18"/>
+            <circle cx="118" cy="90" r="17" fill="#FFFFFF"/>
+            <circle cx="113" cy="90" r="9.5" fill="#1E1B18"/>
+          </g>
+          <!-- Cheerful Open Mouth with Cute Tooth & Tongue -->
+          <path d="M84 114 Q100 112 116 114 C118 134 110 144 100 144 C90 144 82 134 84 114 Z" fill="#1E1B18"/>
+          <rect x="95" y="113" width="10" height="7" rx="2" fill="#FFFFFF"/>
+          <path d="M90 137 Q100 129 110 137 Q100 144 90 137 Z" fill="#EA5B44"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Scattered Minimalist Hand-Drawn Doodles (Spiral, Twin Hearts, Mint Starburst) -->
+    <!-- Lavender Spiral Left -->
+    <svg viewBox="0 0 60 60" class="hidden md:block absolute top-[44%] left-5 w-11 h-11 opacity-80">
+      <path d="M30 30 C30 27 34 27 34 30 C34 35 26 35 26 30 C26 22 39 22 39 30 C39 40 21 40 21 30 C21 17 44 17 44 30 C44 45 16 45 16 30"
+            fill="none" stroke="#C7C1FA" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+
+    <!-- Coral Red Twin Hearts -->
+    <svg viewBox="0 0 90 80" class="hidden lg:block absolute top-[56%] left-[15%] w-16 h-16 opacity-85">
+      <path d="M26 36 C16 26 8 18 15 11 C20 6 26 12 26 16 C26 12 32 6 37 11 C44 18 36 26 26 36 Z"
+            fill="none" stroke="#EA5B44" stroke-width="3.5" stroke-linejoin="round" transform="rotate(-15 26 24)"/>
+      <path d="M58 58 C48 48 40 40 47 33 C52 28 58 34 58 38 C58 34 64 28 69 33 C76 40 68 48 58 58 Z"
+            fill="none" stroke="#EA5B44" stroke-width="3.5" stroke-linejoin="round" transform="rotate(-10 58 46)"/>
+    </svg>
+
+    <!-- Mint Aqua 8-Point Asterisk Right -->
+    <svg viewBox="0 0 60 60" class="hidden md:block absolute top-[35%] right-6 w-12 h-12 opacity-90">
+      <line x1="30" y1="8" x2="30" y2="52" stroke="#7CE4C5" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="8" y1="30" x2="52" y2="30" stroke="#7CE4C5" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="14" y1="14" x2="46" y2="46" stroke="#7CE4C5" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="46" y1="14" x2="14" y2="46" stroke="#7CE4C5" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER: CHUNKY DOODLE TITLE + SKY-BLUE PILL SUBTITLE & CONTROLS   -->
+  <!-- ===================================================================== -->
+  <header class="relative z-10 max-w-6xl w-full mx-auto mb-3 sm:mb-4">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-3 px-2">
+      <!-- Left/Center Title Block styled after "Simple Past" + "Quiz presentation" pill -->
+      <div class="flex flex-col items-center md:items-start text-center md:text-left">
+        <div class="flex items-center gap-2.5">
+          <!-- Hand-drawn Yellow Glowing Lightbulb Doodle -->
+          <svg viewBox="0 0 48 48" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0">
+            <line x1="24" y1="3" x2="24" y2="8" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="9" y1="10" x2="13" y2="14" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="39" y1="10" x2="35" y2="14" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="5" y1="24" x2="10" y2="24" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="43" y1="24" x2="38" y2="24" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M24 12 C17 12 13 17 13 23 C13 27 16 30 18 33 L30 33 C32 30 35 27 35 23 C35 17 31 12 24 12 Z"
+                  fill="none" stroke="#F6D052" stroke-width="3.5" stroke-linejoin="round"/>
+            <line x1="19" y1="38" x2="29" y2="38" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="21" y1="43" x2="27" y2="43" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#3D3733] relative">
+            課堂小組討論抽題卡
+            <!-- Tiny yellow crown sparks on top-right letter like 'e' in Simple -->
+            <svg viewBox="0 0 32 20" class="inline-block w-6 h-4 -mt-5 -ml-1">
+              <line x1="6" y1="15" x2="3" y2="6" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="15" y1="13" x2="16" y2="3" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+              <line x1="23" y1="16" x2="28" y2="9" stroke="#F6D052" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </h1>
+        </div>
+
+        <!-- Powder Sky Blue Pill Subtitle matching "Quiz presentation" -->
+        <div class="mt-1.5 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#CBE0FB] text-[#3D3733] text-xs sm:text-sm font-black">
+          <span>✨ 教師與團隊說話題庫 · 每組限時 5 分鐘</span>
+        </div>
+      </div>
+
+      <!-- Right Action Controls (Mini Timer + Shuffle + Reset + Sound) -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+        <!-- Quick 5-Min Timer Pill -->
+        <div onclick="openTimerOnlyModal()" title="點擊展開計時器"
+             class="pastel-pill bg-white px-3.5 py-1.5 flex items-center gap-2">
+          <span class="text-base">⏱️</span>
+          <span id="mini-timer-display" class="font-black text-base sm:text-lg tabular-nums tracking-wider text-[#3D3733]">05:00</span>
+          <button id="mini-timer-toggle" onclick="event.stopPropagation(); toggleTimer();"
+                  class="px-2.5 py-0.5 text-xs font-black rounded-full bg-[#7CE4C5] border-2 border-[#3D3733] hover:brightness-95">
+            開始
+          </button>
+        </div>
+
+        <!-- Shuffle Button -->
+        <button onclick="shuffleCards()"
+                class="pastel-pill bg-[#C7C1FA] px-3.5 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>🔀</span>
+          <span>隨機洗牌</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button onclick="confirmResetAll()"
+                class="pastel-pill bg-[#F7B8DC] px-3.5 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>🔄</span>
+          <span>重新開始</span>
+        </button>
+
+        <!-- Sound Toggle Button -->
+        <button id="btn-sound" onclick="toggleSound()"
+                class="pastel-pill bg-[#F6D052] px-3.5 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">音效：開啟</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- GROUP MANAGEMENT & SELECTION BAR                                      -->
+  <!-- ===================================================================== -->
+  <section class="relative z-10 max-w-6xl w-full mx-auto mb-4">
+    <div class="bg-white/90 backdrop-blur-sm border-[3.5px] border-[#3D3733] rounded-[26px] px-4 py-3 sm:px-5 sm:py-3.5 shadow-[0_6px_0_rgba(61,55,51,0.12)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-0.5 rounded-full bg-[#3D3733] text-[#FBF7EE] text-xs font-black tracking-wide">
+            STEP 1
+          </span>
+          <h2 class="text-sm sm:text-base lg:text-lg font-black">
+            輪到：<span id="current-group-label" class="px-3 py-0.5 rounded-full bg-[#F6D052] border-2 border-[#3D3733]">第 1 組抽卡</span>
+          </h2>
+        </div>
+
+        <!-- Add / Remove Group Controls -->
+        <div class="flex items-center gap-1.5 text-xs font-black">
+          <span class="text-[#3D3733]/70 hidden sm:inline mr-1">組別數量：</span>
+          <button onclick="removeGroup()" class="w-7 h-7 rounded-full border-2 border-[#3D3733] bg-[#FBF7EE] hover:bg-[#CBE0FB] flex items-center justify-center font-black" title="減少一組">
+            －
+          </button>
+          <span id="group-count-badge" class="px-2.5 py-0.5 rounded-full bg-[#CBE0FB] border-2 border-[#3D3733]">6 組</span>
+          <button onclick="addGroup()" class="w-7 h-7 rounded-full border-2 border-[#3D3733] bg-[#FBF7EE] hover:bg-[#CBE0FB] flex items-center justify-center font-black" title="增加一組">
+            ＋
+          </button>
+        </div>
+      </div>
+
+      <!-- Group Pills Row -->
+      <div id="groups-container" class="flex flex-wrap gap-2 sm:gap-2.5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN 6-CARD DECK STAGE (3x2 GRID ON DESKTOP)                          -->
+  <!-- ===================================================================== -->
+  <main class="relative z-10 max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-0.5 rounded-full bg-[#3D3733] text-[#FBF7EE] text-xs font-black tracking-wide">
+          STEP 2
+        </span>
+        <span id="instruction-banner" class="text-sm sm:text-base font-black text-[#3D3733]">
+          請「第 1 組」點擊下方任一張幾何角色題卡！
+        </span>
+      </div>
+      <span id="remaining-count" class="text-xs sm:text-sm font-black bg-white px-3.5 py-1 rounded-full border-2 border-[#3D3733]">
+        剩餘題卡：6 / 6 張
+      </span>
+    </div>
+
+    <!-- 6 Cards Responsive Grid (3 columns x 2 rows on lg+) -->
+    <div id="cards-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5 lg:gap-6">
+      <!-- Rendered dynamically by JS -->
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 max-w-6xl w-full mx-auto mt-4 text-center text-xs font-bold text-[#3D3733]/70">
+    💡 點擊任意蓋著的卡片抽取題目；點擊已翻開的卡片可隨時再次開啟 5 分鐘投影倒數計時器
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- FULL-SCREEN / MODAL FOCUS VIEW WITH 5-MINUTE COUNTDOWN TIMER          -->
+  <!-- ===================================================================== -->
+  <div id="focus-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3 sm:p-6">
+    <div id="focus-modal-card" class="modal-pop w-full max-w-4xl border-[4px] border-[#3D3733] rounded-[34px] shadow-[0_12px_0_rgba(61,55,51,0.22)] p-3 sm:p-5 transition-colors duration-300"
+         style="background-color: #F7B8DC;">
+      <!-- Clean Warm Cream Interior matching reference background -->
+      <div class="bg-[#FBF7EE] border-[3.5px] border-[#3D3733] rounded-[26px] p-4 sm:p-7 lg:p-8 relative flex flex-col justify-between min-h-[430px] sm:min-h-[470px]">
+
+        <!-- Top Bar: Group Pill + Card ID Pill + Close -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="modal-group-badge" class="px-4 py-1.5 rounded-full bg-[#CBE0FB] border-[3px] border-[#3D3733] text-sm sm:text-lg font-black text-[#3D3733]">
+              第 1 組 討論題目
+            </span>
+            <span id="modal-card-number-badge" class="px-3.5 py-1 rounded-full bg-white border-[3px] border-[#3D3733] text-xs sm:text-sm font-black">
+              CARD 01
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F6D052] border-[2.5px] border-[#3D3733] text-xs sm:text-sm font-black">
+              💡 自由分享 · 傾聽彼此
+            </span>
+            <button onclick="closeFocusModal()" title="返回牌桌"
+                    class="w-10 h-10 rounded-full bg-white hover:bg-[#F7B8DC] border-[3px] border-[#3D3733] flex items-center justify-center font-black text-lg transition-colors">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Middle Stage: Cute Pastel Geometric Mascot + Large Readable Question -->
+        <div class="my-auto py-3 grid grid-cols-1 md:grid-cols-12 items-center gap-4 sm:gap-6">
+          <!-- Mascot Illustration -->
+          <div id="modal-illustration" class="md:col-span-4 flex items-center justify-center max-h-[180px] sm:max-h-[220px]">
+            <!-- Injected SVG -->
+          </div>
+
+          <!-- Question Text -->
+          <div class="md:col-span-8 flex flex-col justify-center text-center md:text-left">
+            <div class="inline-flex items-center justify-center md:justify-start gap-2 mb-2">
+              <span id="modal-topic-tag" class="px-3 py-0.5 rounded-full text-xs font-black border-2 border-[#3D3733]" style="background-color: #F7B8DC;">
+                教學初心
+              </span>
+            </div>
+            <h2 id="modal-question-text" class="text-xl sm:text-3xl lg:text-[34px] font-black leading-snug sm:leading-normal text-[#3D3733]">
+              1. 在教學當中，哪一句學生說過的話，讓你印象最深？
+            </h2>
+          </div>
+        </div>
+
+        <!-- Bottom Integrated 5-Minute Countdown Timer Bar -->
+        <div class="mt-4 pt-4 border-t-[3px] border-dashed border-[#3D3733]/25">
+          <div class="bg-white border-[3px] border-[#3D3733] rounded-[24px] p-3 sm:p-4 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- Circular Progress Ring + Digital Clock -->
+            <div class="flex items-center gap-3.5">
+              <div class="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="26" fill="#FBF7EE" stroke="#3D3733" stroke-width="3.5"/>
+                  <circle id="timer-ring" cx="32" cy="32" r="26" fill="none" stroke="#7CE4C5" stroke-width="6"
+                          stroke-dasharray="163.36" stroke-dashoffset="0" stroke-linecap="round"/>
+                </svg>
+                <span class="absolute text-lg sm:text-xl">⏱️</span>
+              </div>
+
+              <div>
+                <div class="text-xs font-black text-[#3D3733]/65">小組討論倒數計時（每組 5 分鐘）</div>
+                <div id="modal-timer-display" class="text-3xl sm:text-4xl lg:text-5xl font-black tabular-nums tracking-wider text-[#3D3733]">
+                  05:00
+                </div>
+              </div>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button id="modal-timer-start-btn" onclick="toggleTimer()"
+                      class="pastel-pill bg-[#7CE4C5] px-4 py-2 text-sm sm:text-base font-black flex items-center gap-1.5">
+                <span id="modal-timer-btn-icon">⏸️</span>
+                <span id="modal-timer-btn-text">暫停計時</span>
+              </button>
+
+              <button onclick="adjustTimer(-60)" class="pastel-pill bg-[#FBF7EE] px-3 py-2 text-xs sm:text-sm font-black">
+                -1 分鐘
+              </button>
+
+              <button onclick="adjustTimer(60)" class="pastel-pill bg-[#FBF7EE] px-3 py-2 text-xs sm:text-sm font-black">
+                +1 分鐘
+              </button>
+
+              <button onclick="resetTimer(300)" class="pastel-pill bg-[#F6D052] px-3.5 py-2 text-xs sm:text-sm font-black">
+                重設 05:00
+              </button>
+
+              <button onclick="closeFocusModal()"
+                      class="pastel-pill bg-[#CBE0FB] px-4 py-2 text-xs sm:text-sm font-black">
+                完成討論，返回牌桌 ➜
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM CONFIRMATION / MESSAGE MODAL (NO alert() or confirm())         -->
+  <!-- ===================================================================== -->
+  <div id="dialog-modal" class="fixed inset-0 z-[60] hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#FBF7EE] border-[4px] border-[#3D3733] rounded-[30px] shadow-[0_10px_0_rgba(61,55,51,0.2)] max-w-md w-full p-6 text-center">
+      <div id="dialog-icon" class="text-5xl mb-3">🔄</div>
+      <h3 id="dialog-title" class="text-xl sm:text-2xl font-black mb-2 text-[#3D3733]">確定要重新開始嗎？</h3>
+      <p id="dialog-message" class="text-sm sm:text-base text-[#3D3733]/80 font-bold mb-6">
+        這將會清除所有小組的抽卡紀錄，並將六張卡片重新蓋上洗牌！
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="dialog-cancel-btn" onclick="closeDialog()"
+                class="pastel-pill bg-white px-5 py-2 text-sm sm:text-base font-black">
+          取消
+        </button>
+        <button id="dialog-confirm-btn"
+                class="pastel-pill bg-[#EA5B44] text-white px-5 py-2 text-sm sm:text-base font-black">
+          確定重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. WEB AUDIO API CHEERFUL MARIMBA / POP SOUND ENGINE
+       ========================================================================= */
+    class PastelSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playNote(freq, type = 'sine', duration = 0.14, delay = 0, volume = 0.22, slideFreq = null) {
+        if (this.muted) return;
+        try {
+          this.init();
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideFreq) {
+            osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+          }
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {
+          // Ignore blocked audio context before user interaction
+        }
+      }
+
+      // Soft bubbly marimba pop on hover / UI tap
+      playPop() {
+        this.playNote(460, 'sine', 0.085, 0, 0.14, 720);
+      }
+
+      // Group switch two-note marimba tap
+      playGroupSelect() {
+        this.playNote(523.25, 'triangle', 0.10, 0, 0.18); // C5
+        this.playNote(659.25, 'triangle', 0.13, 0.055, 0.18); // E5
+      }
+
+      // Rapid ascending xylophone cascade on shuffle
+      playShuffleCascade() {
+        const scale = [392.00, 440.00, 493.88, 523.25, 587.33, 659.25, 783.99];
+        scale.forEach((freq, i) => {
+          this.playNote(freq, 'triangle', 0.09, i * 0.05, 0.16, freq * 1.08);
+        });
+      }
+
+      // Bright celebratory major-chord fanfare chime on card flip
+      playCardFlipChime() {
+        const chord = [
+          { f: 523.25, t: 0.00, d: 0.16, w: 'triangle' }, // C5
+          { f: 659.25, t: 0.07, d: 0.16, w: 'triangle' }, // E5
+          { f: 783.99, t: 0.14, d: 0.18, w: 'triangle' }, // G5
+          { f: 1046.50, t: 0.22, d: 0.36, w: 'sine' },    // C6
+          { f: 1318.51, t: 0.30, d: 0.42, w: 'sine' }     // E6
+        ];
+        chord.forEach(n => this.playNote(n.f, n.w, n.d, n.t, 0.24));
+      }
+
+      // Timer start / pause click
+      playTimerToggle(starting) {
+        if (starting) {
+          this.playNote(587.33, 'sine', 0.11, 0, 0.2);
+          this.playNote(880.00, 'sine', 0.16, 0.07, 0.2);
+        } else {
+          this.playNote(659.25, 'sine', 0.11, 0, 0.18);
+          this.playNote(440.00, 'sine', 0.15, 0.07, 0.18);
+        }
+      }
+
+      // Gentle woodblock/marimba tick in final 10 seconds
+      playWoodblockTick(high) {
+        this.playNote(high ? 960 : 760, 'triangle', 0.06, 0, 0.18);
+      }
+
+      // Lively upbeat celebratory melody chime when timer reaches 00:00
+      playTimesUpMelody() {
+        const melody = [
+          { f: 523.25, t: 0.00, d: 0.14 },
+          { f: 659.25, t: 0.15, d: 0.14 },
+          { f: 783.99, t: 0.30, d: 0.14 },
+          { f: 1046.50, t: 0.46, d: 0.28 },
+          { f: 783.99, t: 0.78, d: 0.16 },
+          { f: 1046.50, t: 0.96, d: 0.55 }
+        ];
+        melody.forEach(n => {
+          this.playNote(n.f, 'triangle', n.d, n.t, 0.26);
+          this.playNote(n.f * 1.5, 'sine', n.d * 0.8, n.t, 0.10);
+        });
+      }
+    }
+
+    const sfx = new PastelSoundEngine();
+
+    function toggleSound() {
+      sfx.muted = !sfx.muted;
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      const btn = document.getElementById('btn-sound');
+
+      if (sfx.muted) {
+        icon.textContent = '🔇';
+        label.textContent = '音效：靜音';
+        btn.style.backgroundColor = '#E5E0D8';
+      } else {
+        sfx.playPop();
+        icon.textContent = '🔊';
+        label.textContent = '音效：開啟';
+        btn.style.backgroundColor = '#F6D052';
+      }
+    }
+
+    /* =========================================================================
+       2. 6 PASTEL GEOMETRIC CHARACTER CARDS DATA (Strict Reference Style)
+       ========================================================================= */
+    const CARDS_DATA = [
+      {
+        id: 1,
+        code: 'CARD 01',
+        tag: '教學初心',
+        color: '#F7B8DC', // Soft Bubblegum Pink
+        question: '1. 在教學當中，哪一句學生說過的話，讓你印象最深？',
+        // Pink Rounded Hexagon Character + Hand-drawn Twin Hearts doodle
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Doodle Hearts -->
+            <path d="M32 45 C24 37 18 31 23 26 C27 22 32 27 32 30 C32 27 37 22 41 26 C46 31 40 37 32 45 Z"
+                  fill="none" stroke="#EA5B44" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M168 145 C161 138 156 133 160 129 C163 126 168 130 168 132 C168 130 173 126 176 129 C180 133 175 138 168 145 Z"
+                  fill="none" stroke="#EA5B44" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Pink Hexagon Character -->
+            <g transform="rotate(-8 100 92)">
+              <path d="M62 24 C74 17 126 17 138 24 L168 70 C175 81 175 103 168 114 L138 160 C126 167 74 167 62 160 L32 114 C25 103 25 81 32 70 Z"
+                    fill="#F7B8DC" stroke="#3D3733" stroke-width="4"/>
+              <path d="M64 64 Q76 58 86 63" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M114 63 Q124 58 136 64" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="78" cy="90" r="17" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+              <circle cx="73" cy="92" r="9.5" fill="#1E1B18"/>
+              <circle cx="122" cy="90" r="17" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+              <circle cx="116" cy="92" r="9.5" fill="#1E1B18"/>
+              <path d="M90 116 Q100 123 110 116" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        code: 'CARD 02',
+        tag: '職場奇想',
+        color: '#F6D052', // Sunny Mustard Yellow
+        question: '2. 如果能夠擁有一項讓工作變輕鬆的超能力，你想擁有什麼？為什麼？',
+        // Sunny Yellow Smiling Hexagon + Glowing Lightbulb Doodle
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Glowing Lightbulb Doodle Top Right -->
+            <g transform="translate(142, 10) rotate(12)">
+              <line x1="20" y1="2" x2="20" y2="7" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <line x1="6" y1="9" x2="10" y2="12" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <line x1="34" y1="9" x2="30" y2="12" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <path d="M20 11 C13 11 9 16 9 21 C9 25 12 28 14 31 L26 31 C28 28 31 25 31 21 C31 16 27 11 20 11 Z"
+                    fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+              <line x1="15" y1="36" x2="25" y2="36" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <!-- Yellow Smiling Hexagon -->
+            <path d="M88 20 C96 16 104 16 112 20 L162 48 C170 53 174 60 174 69 L174 118 C174 127 170 134 162 139 L112 167 C104 171 96 171 88 167 L38 139 C30 134 26 127 26 118 L26 69 C26 60 30 53 38 48 Z"
+                  fill="#F6D052" stroke="#3D3733" stroke-width="4"/>
+            <path d="M64 66 Q76 60 86 65" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M114 65 Q124 60 136 66" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="77" cy="91" r="16" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="77" cy="88" r="9" fill="#1E1B18"/>
+            <circle cx="123" cy="91" r="16" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="123" cy="88" r="9" fill="#1E1B18"/>
+            <path d="M66 116 Q100 138 134 116" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 3,
+        code: 'CARD 03',
+        tag: '理想團隊',
+        color: '#C7C1FA', // Periwinkle Lavender
+        question: '3. 如果可以重新設計一項辦公室福利，你會設計什麼？為什麼？',
+        // Lavender Four-Leaf Clover Character + Spiral Doodle
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Spiral Doodle -->
+            <path d="M28 140 C28 138 31 138 31 140 C31 144 25 144 25 140 C25 134 35 134 35 140 C35 148 21 148 21 140"
+                  fill="none" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+            <!-- Lavender Clover -->
+            <g transform="rotate(-10 100 92)">
+              <circle cx="74" cy="68" r="40" fill="#C7C1FA" stroke="#3D3733" stroke-width="4"/>
+              <circle cx="126" cy="68" r="40" fill="#C7C1FA" stroke="#3D3733" stroke-width="4"/>
+              <circle cx="74" cy="116" r="40" fill="#C7C1FA" stroke="#3D3733" stroke-width="4"/>
+              <circle cx="126" cy="116" r="40" fill="#C7C1FA" stroke="#3D3733" stroke-width="4"/>
+              <!-- Inner seamless fill -->
+              <circle cx="74" cy="68" r="38" fill="#C7C1FA"/>
+              <circle cx="126" cy="68" r="38" fill="#C7C1FA"/>
+              <circle cx="74" cy="116" r="38" fill="#C7C1FA"/>
+              <circle cx="126" cy="116" r="38" fill="#C7C1FA"/>
+              <!-- Face -->
+              <path d="M68 62 Q79 56 89 61" fill="none" stroke="#3D3733" stroke-width="4" stroke-linecap="round"/>
+              <path d="M111 61 Q121 56 132 62" fill="none" stroke="#3D3733" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="83" cy="86" r="15" fill="#FFFFFF" stroke="#3D3733" stroke-width="2.8"/>
+              <circle cx="87" cy="86" r="8.5" fill="#1E1B18"/>
+              <circle cx="117" cy="86" r="15" fill="#FFFFFF" stroke="#3D3733" stroke-width="2.8"/>
+              <circle cx="113" cy="86" r="8.5" fill="#1E1B18"/>
+              <path d="M85 108 Q100 106 115 108 C117 125 109 134 100 134 C91 134 83 125 85 108 Z" fill="#1E1B18"/>
+              <rect x="95" y="107" width="10" height="6" rx="2" fill="#FFFFFF"/>
+              <path d="M91 128 Q100 121 109 128 Q100 134 91 128 Z" fill="#EA5B44"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 4,
+        code: 'CARD 04',
+        tag: '給過去的信',
+        color: '#EA5B44', // Coral Terracotta Red
+        question: '4. 如果可以給剛入職的自己一句建議，你會說什麼？',
+        // Coral Terracotta Round Character + Crown Sparks
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Tiny Crown Sparks -->
+            <line x1="150" y1="32" x2="156" y2="20" stroke="#F6D052" stroke-width="4" stroke-linecap="round"/>
+            <line x1="162" y1="38" x2="174" y2="30" stroke="#F6D052" stroke-width="4" stroke-linecap="round"/>
+            <line x1="166" y1="50" x2="179" y2="48" stroke="#F6D052" stroke-width="4" stroke-linecap="round"/>
+            <!-- Coral Circle Character -->
+            <circle cx="100" cy="92" r="70" fill="#EA5B44" stroke="#3D3733" stroke-width="4"/>
+            <path d="M64 66 Q76 60 88 66" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M112 66 Q124 60 136 66" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="77" cy="92" r="17" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="81" cy="90" r="9.5" fill="#1E1B18"/>
+            <circle cx="123" cy="92" r="17" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="127" cy="90" r="9.5" fill="#1E1B18"/>
+            <path d="M88 120 Q100 128 112 120" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 5,
+        code: 'CARD 05',
+        tag: '角色互換',
+        color: '#CBE0FB', // Powder Sky Blue
+        question: '5. 如果有機會體驗另一個崗位一天，你想嘗試哪個崗位？為什麼？',
+        // Powder Sky Blue Cloud-Pill Character
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Sky Blue Squircle / Pill Character -->
+            <rect x="26" y="34" width="148" height="114" rx="54" fill="#CBE0FB" stroke="#3D3733" stroke-width="4"/>
+            <path d="M64 66 Q76 60 88 65" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M112 65 Q124 60 136 66" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="78" cy="90" r="16.5" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="74" cy="90" r="9" fill="#1E1B18"/>
+            <circle cx="122" cy="90" r="16.5" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="118" cy="90" r="9" fill="#1E1B18"/>
+            <!-- Cute Wavy Smile -->
+            <path d="M86 115 Q93 122 100 116 Q107 122 114 115" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 6,
+        code: 'CARD 06',
+        tag: '課堂創意',
+        color: '#7CE4C5', // Mint Aqua
+        question: '6. 如果可以給你的課堂不受時空、形式限制，你會改用什麼形式？為什麼？',
+        // Mint Aqua Starburst/Blob Character + Asterisk Doodle
+        svg: `
+          <svg viewBox="0 0 200 180" class="w-full h-full max-h-[180px]">
+            <!-- Asterisk Doodle -->
+            <g transform="translate(154, 20)">
+              <line x1="14" y1="2" x2="14" y2="26" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <line x1="2" y1="14" x2="26" y2="14" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <line x1="5" y1="5" x2="23" y2="23" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+              <line x1="23" y1="5" x2="5" y2="23" stroke="#3D3733" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <!-- Mint Wavy Octagon / Flower Blob -->
+            <path d="M100 18 C114 18 122 30 135 35 C148 40 162 36 169 48 C176 60 168 73 170 87 C172 101 182 112 176 125 C170 138 155 138 145 148 C135 158 134 172 120 175 C106 178 96 166 82 166 C68 166 58 178 44 175 C30 172 29 158 19 148 C9 138 -6 138 -12 125"
+                  fill="none"/>
+            <path d="M100 22 C116 22 126 32 140 38 C154 44 166 56 166 72 C166 88 174 100 168 116 C162 132 148 142 134 150 C120 158 112 166 96 166 C80 166 68 156 54 148 C40 140 30 128 30 112 C30 96 24 82 32 66 C40 50 54 42 68 34 C82 26 88 22 100 22 Z"
+                  fill="#7CE4C5" stroke="#3D3733" stroke-width="4"/>
+            <path d="M64 66 Q76 60 88 65" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M112 65 Q124 60 136 66" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="77" cy="91" r="16" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="77" cy="88" r="9" fill="#1E1B18"/>
+            <circle cx="123" cy="91" r="16" fill="#FFFFFF" stroke="#3D3733" stroke-width="3"/>
+            <circle cx="123" cy="88" r="9" fill="#1E1B18"/>
+            <path d="M86 116 Q100 128 114 116" fill="none" stroke="#3D3733" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+        `
+      }
+    ];
+
+    /* =========================================================================
+       3. CLASSROOM STATE
+       ========================================================================= */
+    let state = {
+      groups: [
+        { id: 1, name: '第 1 組', drawnCardId: null },
+        { id: 2, name: '第 2 組', drawnCardId: null },
+        { id: 3, name: '第 3 組', drawnCardId: null },
+        { id: 4, name: '第 4 組', drawnCardId: null },
+        { id: 5, name: '第 5 組', drawnCardId: null },
+        { id: 6, name: '第 6 組', drawnCardId: null }
+      ],
+      selectedGroupId: 1,
+      deckOrder: [1, 2, 3, 4, 5, 6],
+      drawnByGroup: {},
+      activeModalCardId: null
+    };
+
+    const DEFAULT_SECONDS = 300; // 5 minutes per group
+    let timerState = {
+      totalSeconds: DEFAULT_SECONDS,
+      remainingSeconds: DEFAULT_SECONDS,
+      isRunning: false,
+      intervalId: null
+    };
+
+    /* =========================================================================
+       4. RENDERING GROUPS & 6 CARDS
+       ========================================================================= */
+    function renderGroups() {
+      const container = document.getElementById('groups-container');
+      const currentGroup = state.groups.find(g => g.id === state.selectedGroupId) || state.groups[0];
+      if (currentGroup) {
+        state.selectedGroupId = currentGroup.id;
+        document.getElementById('current-group-label').textContent = `${currentGroup.name}抽卡`;
+      }
+      document.getElementById('group-count-badge').textContent = `${state.groups.length} 組`;
+
+      container.innerHTML = state.groups.map(group => {
+        const isActive = group.id === state.selectedGroupId;
+        const drawnCard = group.drawnCardId ? CARDS_DATA.find(c => c.id === group.drawnCardId) : null;
+
+        return `
+          <div onclick="selectGroup(${group.id})"
+               class="group-pill pastel-pill px-3.5 py-1.5 flex items-center gap-2 ${isActive ? 'active bg-[#F6D052]' : 'bg-[#FBF7EE] hover:bg-white'}">
+            <span class="font-black text-xs sm:text-sm text-[#3D3733]">${group.name}</span>
+            ${
+              drawnCard
+                ? `<span class="px-2 py-0.5 text-[11px] font-black rounded-full border-2 border-[#3D3733]" style="background-color: ${drawnCard.color}">
+                    已抽 #${drawnCard.id}
+                   </span>`
+                : `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-white/80 text-[#3D3733]/60 border border-[#3D3733]/30">
+                    待抽卡
+                   </span>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      updateInstructionBanner();
+    }
+
+    function updateInstructionBanner() {
+      const banner = document.getElementById('instruction-banner');
+      const currentGroup = state.groups.find(g => g.id === state.selectedGroupId);
+      const drawnCount = Object.keys(state.drawnByGroup).length;
+      document.getElementById('remaining-count').textContent = `剩餘題卡：${6 - drawnCount} / 6 張`;
+
+      if (!currentGroup) return;
+
+      if (currentGroup.drawnCardId) {
+        const card = CARDS_DATA.find(c => c.id === currentGroup.drawnCardId);
+        banner.innerHTML = `✅ 「${currentGroup.name}」已抽中 <span class="px-2 py-0.5 rounded-full bg-[#CBE0FB]">第 ${card.id} 題 · ${card.tag}</span>（點擊卡片可再次開啟計時器）`;
+      } else if (drawnCount >= 6) {
+        banner.innerHTML = `🎉 全部 6 張討論題卡皆已抽出！可點擊已翻開卡片檢視，或按「重新開始」。`;
+      } else {
+        banner.innerHTML = `👉 請「<span class="underline decoration-[#EA5B44] decoration-wavy decoration-2">${currentGroup.name}</span>」點擊下方任一張幾何角色題卡！`;
+      }
+    }
+
+    function renderCards(animateShuffle = false) {
+      const grid = document.getElementById('cards-grid');
+
+      grid.innerHTML = state.deckOrder.map((cardId, idx) => {
+        const card = CARDS_DATA.find(c => c.id === cardId);
+        const ownerGroupId = state.drawnByGroup[cardId];
+        const ownerGroup = ownerGroupId ? state.groups.find(g => g.id === ownerGroupId) : null;
+        const isDrawn = Boolean(ownerGroup);
+
+        return `
+          <div class="perspective-container">
+            <div id="card-el-${card.id}"
+                 onclick="handleCardClick(${card.id})"
+                 onmouseenter="if(!${isDrawn}) sfx.playPop()"
+                 class="mystery-card ${isDrawn ? 'is-flipped is-drawn' : ''} ${animateShuffle ? 'is-shuffling' : ''}">
+
+              <!-- CARD BACK (PASTEL GEOMETRIC CHARACTER MYSTERY FACE) -->
+              <div class="card-face card-back" style="background-color: ${card.color};">
+                <!-- Top Row: Pill Code + Mini Doodle Icon -->
+                <div class="w-full flex items-center justify-between">
+                  <span class="px-3 py-0.5 rounded-full bg-[#FBF7EE] border-2 border-[#3D3733] text-xs font-black tracking-wider">
+                    ${card.code}
+                  </span>
+                  <span class="w-7 h-7 rounded-full bg-[#FBF7EE] border-2 border-[#3D3733] flex items-center justify-center text-xs font-black">
+                    ?
+                  </span>
+                </div>
+
+                <!-- Center Cute Pastel Geometric Character -->
+                <div class="w-24 h-24 sm:w-28 sm:h-28 lg:w-32 lg:h-32 my-auto flex items-center justify-center">
+                  ${card.svg}
+                </div>
+
+                <!-- Bottom Pill CTA -->
+                <div class="px-4 py-1 rounded-full bg-[#3D3733] text-[#FBF7EE] text-xs font-black tracking-wide">
+                  點擊翻開抽題 ✨
+                </div>
+              </div>
+
+              <!-- CARD FRONT (REVEALED QUESTION PREVIEW) -->
+              <div class="card-face card-front" style="background-color: ${card.color};">
+                <div class="card-front-inner">
+                  <!-- Top Group Owner & Number -->
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#CBE0FB] border-2 border-[#3D3733] text-xs font-black truncate">
+                      ${ownerGroup ? ownerGroup.name : '已抽出'}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black border-2 border-[#3D3733]" style="background-color: ${card.color}">
+                      #${card.id}
+                    </span>
+                  </div>
+
+                  <!-- Question Text Preview -->
+                  <div class="my-auto py-1">
+                    <p class="text-xs sm:text-sm lg:text-[15px] font-black text-[#3D3733] leading-snug line-clamp-3">
+                      ${card.question}
+                    </p>
+                  </div>
+
+                  <!-- Bottom Action Pill -->
+                  <div class="flex items-center justify-between pt-1 border-t-2 border-dashed border-[#3D3733]/20">
+                    <span class="text-[11px] font-black text-[#3D3733]/70">${card.tag}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#F6D052] border-2 border-[#3D3733] text-[11px] font-black">
+                      開啟 5 分鐘計時 ⏱️
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       5. GROUP & CARD INTERACTION LOGIC
+       ========================================================================= */
+    function selectGroup(groupId) {
+      sfx.playGroupSelect();
+      state.selectedGroupId = groupId;
+      renderGroups();
+    }
+
+    function addGroup() {
+      if (state.groups.length >= 10) return;
+      sfx.playPop();
+      const nextNum = state.groups.length + 1;
+      const newId = Date.now();
+      state.groups.push({ id: newId, name: `第 ${nextNum} 組`, drawnCardId: null });
+      state.selectedGroupId = newId;
+      renderGroups();
+    }
+
+    function removeGroup() {
+      if (state.groups.length <= 2) return;
+      sfx.playPop();
+      const removed = state.groups.pop();
+      if (removed && removed.drawnCardId) {
+        delete state.drawnByGroup[removed.drawnCardId];
+      }
+      if (state.selectedGroupId === removed.id) {
+        state.selectedGroupId = state.groups[state.groups.length - 1].id;
+      }
+      renderGroups();
+      renderCards();
+    }
+
+    function handleCardClick(cardId) {
+      const existingOwnerId = state.drawnByGroup[cardId];
+
+      // If already drawn, open modal to view & use timer
+      if (existingOwnerId) {
+        sfx.playPop();
+        openFocusModal(cardId, existingOwnerId);
+        return;
+      }
+
+      const currentGroup = state.groups.find(g => g.id === state.selectedGroupId);
+      if (!currentGroup) return;
+
+      // Prevent same group from accidentally drawing two cards without confirmation
+      if (currentGroup.drawnCardId) {
+        const nextUndrawn = state.groups.find(g => !g.drawnCardId);
+        if (nextUndrawn) {
+          showDialog({
+            icon: '💡',
+            title: `${currentGroup.name} 已經抽過題目囉！`,
+            message: `「${currentGroup.name}」已經抽中第 ${currentGroup.drawnCardId} 題。要幫您自動切換至尚未抽卡的「${nextUndrawn.name}」嗎？`,
+            confirmText: `切換至 ${nextUndrawn.name}`,
+            confirmColor: 'bg-[#F6D052] text-[#3D3733]',
+            onConfirm: () => {
+              state.selectedGroupId = nextUndrawn.id;
+              renderGroups();
+              closeDialog();
+            }
+          });
+        } else {
+          showDialog({
+            icon: '🌟',
+            title: '所有小組都已完成抽卡！',
+            message: '您可以點擊任意已翻開的卡片檢視題目，或按「重新開始」進行新一輪抽卡。',
+            confirmText: '知道了',
+            confirmColor: 'bg-[#CBE0FB] text-[#3D3733]',
+            hideCancel: true,
+            onConfirm: () => closeDialog()
+          });
+        }
+        return;
+      }
+
+      // Assign card to current group
+      currentGroup.drawnCardId = cardId;
+      state.drawnByGroup[cardId] = currentGroup.id;
+
+      const cardEl = document.getElementById(`card-el-${cardId}`);
+      if (cardEl) {
+        cardEl.classList.add('is-flipped');
+      }
+
+      sfx.playCardFlipChime();
+      launchConfetti();
+
+      setTimeout(() => {
+        renderGroups();
+        renderCards();
+
+        // Reset & auto-start 5-minute countdown timer for this group's discussion
+        resetTimer(DEFAULT_SECONDS, false);
+        startTimer();
+        openFocusModal(cardId, currentGroup.id);
+
+        // Automatically advance pointer to next undrawn group
+        const nextGroup = state.groups.find(g => !g.drawnCardId);
+        if (nextGroup) {
+          state.selectedGroupId = nextGroup.id;
+          renderGroups();
+        }
+      }, 540);
+    }
+
+    function shuffleCards() {
+      sfx.playShuffleCascade();
+      for (let i = state.deckOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.deckOrder[i], state.deckOrder[j]] = [state.deckOrder[j], state.deckOrder[i]];
+      }
+      renderCards(true);
+      setTimeout(() => {
+        renderCards(false);
+      }, 680);
+    }
+
+    function confirmResetAll() {
+      sfx.playPop();
+      showDialog({
+        icon: '🔄',
+        title: '確定要重新開始嗎？',
+        message: '這將會清除所有小組的抽卡紀錄、重設 5 分鐘計時器，並將六張題卡重新蓋上洗牌！',
+        confirmText: '確定重置',
+        confirmColor: 'bg-[#EA5B44] text-white',
+        onConfirm: () => {
+          state.groups.forEach(g => (g.drawnCardId = null));
+          state.drawnByGroup = {};
+          state.selectedGroupId = state.groups[0].id;
+          resetTimer(DEFAULT_SECONDS, false);
+          closeDialog();
+          renderGroups();
+          shuffleCards();
+        }
+      });
+    }
+
+    /* =========================================================================
+       6. FOCUS PRESENTATION MODAL
+       ========================================================================= */
+    function openFocusModal(cardId, groupId) {
+      const card = CARDS_DATA.find(c => c.id === cardId);
+      const group = state.groups.find(g => g.id === groupId);
+      if (!card) return;
+
+      state.activeModalCardId = cardId;
+
+      document.getElementById('focus-modal-card').style.backgroundColor = card.color;
+      document.getElementById('modal-group-badge').textContent = group ? `${group.name} 討論題目` : '小組討論題目';
+      document.getElementById('modal-card-number-badge').textContent = card.code;
+      document.getElementById('modal-topic-tag').textContent = card.tag;
+      document.getElementById('modal-topic-tag').style.backgroundColor = card.color;
+      document.getElementById('modal-illustration').innerHTML = card.svg;
+      document.getElementById('modal-question-text').textContent = card.question;
+
+      document.getElementById('focus-modal').classList.remove('hidden');
+      updateTimerDisplays();
+    }
+
+    function openTimerOnlyModal() {
+      const drawnIds = Object.keys(state.drawnByGroup).map(Number);
+      const targetCardId = drawnIds.length > 0 ? drawnIds[drawnIds.length - 1] : state.deckOrder[0];
+      const ownerId = state.drawnByGroup[targetCardId] || state.selectedGroupId;
+      sfx.playPop();
+      openFocusModal(targetCardId, ownerId);
+    }
+
+    function closeFocusModal() {
+      sfx.playPop();
+      document.getElementById('focus-modal').classList.add('hidden');
+      state.activeModalCardId = null;
+    }
+
+    /* =========================================================================
+       7. 5-MINUTE COUNTDOWN TIMER ENGINE
+       ========================================================================= */
+    function formatTime(sec) {
+      const safe = Math.max(0, sec);
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplays() {
+      const formatted = formatTime(timerState.remainingSeconds);
+      const modalDisplay = document.getElementById('modal-timer-display');
+      const miniDisplay = document.getElementById('mini-timer-display');
+      const ring = document.getElementById('timer-ring');
+
+      modalDisplay.textContent = formatted;
+      miniDisplay.textContent = formatted;
+
+      const circumference = 163.36;
+      const ratio = timerState.totalSeconds > 0 ? timerState.remainingSeconds / timerState.totalSeconds : 0;
+      ring.style.strokeDashoffset = circumference * (1 - Math.max(0, Math.min(1, ratio)));
+
+      // Smooth color shift: Mint -> Sunny Yellow (<1m) -> Coral Red (<30s)
+      if (timerState.remainingSeconds <= 30 && timerState.remainingSeconds > 0) {
+        ring.style.stroke = '#EA5B44';
+        modalDisplay.classList.add('timer-urgent');
+        miniDisplay.classList.add('timer-urgent');
+      } else if (timerState.remainingSeconds <= 60 && timerState.remainingSeconds > 30) {
+        ring.style.stroke = '#F6D052';
+        modalDisplay.classList.remove('timer-urgent');
+        miniDisplay.classList.remove('timer-urgent');
+      } else {
+        ring.style.stroke = '#7CE4C5';
+        modalDisplay.classList.remove('timer-urgent');
+        miniDisplay.classList.remove('timer-urgent');
+      }
+
+      const startBtn = document.getElementById('modal-timer-start-btn');
+      const btnIcon = document.getElementById('modal-timer-btn-icon');
+      const btnText = document.getElementById('modal-timer-btn-text');
+      const miniToggle = document.getElementById('mini-timer-toggle');
+
+      if (timerState.isRunning) {
+        btnIcon.textContent = '⏸️';
+        btnText.textContent = '暫停計時';
+        startBtn.style.backgroundColor = '#F7B8DC';
+        miniToggle.textContent = '暫停';
+        miniToggle.style.backgroundColor = '#F7B8DC';
+      } else {
+        btnIcon.textContent = '▶️';
+        btnText.textContent = timerState.remainingSeconds === 0 ? '重新計時' : '開始計時';
+        startBtn.style.backgroundColor = '#7CE4C5';
+        miniToggle.textContent = '開始';
+        miniToggle.style.backgroundColor = '#7CE4C5';
+      }
+    }
+
+    function toggleTimer() {
+      if (timerState.isRunning) {
+        pauseTimer();
+        sfx.playTimerToggle(false);
+      } else {
+        if (timerState.remainingSeconds <= 0) {
+          timerState.remainingSeconds = timerState.totalSeconds || DEFAULT_SECONDS;
+        }
+        startTimer();
+        sfx.playTimerToggle(true);
+      }
+    }
+
+    function startTimer() {
+      if (timerState.isRunning) return;
+      timerState.isRunning = true;
+      updateTimerDisplays();
+
+      timerState.intervalId = setInterval(() => {
+        if (timerState.remainingSeconds > 0) {
+          timerState.remainingSeconds -= 1;
+          updateTimerDisplays();
+
+          if (timerState.remainingSeconds <= 10 && timerState.remainingSeconds > 0) {
+            sfx.playWoodblockTick(timerState.remainingSeconds % 2 === 0);
+          }
+
+          if (timerState.remainingSeconds === 0) {
+            pauseTimer();
+            sfx.playTimesUpMelody();
+            launchConfetti();
+          }
+        } else {
+          pauseTimer();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      timerState.isRunning = false;
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      updateTimerDisplays();
+    }
+
+    function resetTimer(seconds = DEFAULT_SECONDS, playSound = true) {
+      pauseTimer();
+      timerState.totalSeconds = seconds;
+      timerState.remainingSeconds = seconds;
+      if (playSound) sfx.playPop();
+      updateTimerDisplays();
+    }
+
+    function adjustTimer(deltaSeconds) {
+      sfx.playPop();
+      const nextVal = Math.max(10, timerState.remainingSeconds + deltaSeconds);
+      timerState.remainingSeconds = nextVal;
+      if (nextVal > timerState.totalSeconds) {
+        timerState.totalSeconds = nextVal;
+      }
+      updateTimerDisplays();
+    }
+
+    /* =========================================================================
+       8. CUSTOM DIALOG & PASTEL CONFETTI BURST
+       ========================================================================= */
+    function showDialog({ icon, title, message, confirmText, confirmColor, hideCancel = false, onConfirm }) {
+      const dialog = document.getElementById('dialog-modal');
+      document.getElementById('dialog-icon').textContent = icon;
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+
+      const cancelBtn = document.getElementById('dialog-cancel-btn');
+      cancelBtn.style.display = hideCancel ? 'none' : 'inline-block';
+
+      const confirmBtn = document.getElementById('dialog-confirm-btn');
+      confirmBtn.textContent = confirmText;
+      confirmBtn.className = `pastel-pill px-5 py-2 text-sm sm:text-base font-black ${confirmColor}`;
+      confirmBtn.onclick = onConfirm;
+
+      dialog.classList.remove('hidden');
+    }
+
+    function closeDialog() {
+      document.getElementById('dialog-modal').classList.add('hidden');
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#F7B8DC', '#F6D052', '#C7C1FA', '#EA5B44', '#CBE0FB', '#7CE4C5'];
+      const particles = Array.from({ length: 70 }, () => ({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 240,
+        y: canvas.height / 2 - 40,
+        vx: (Math.random() - 0.5) * 16,
+        vy: (Math.random() - 1.15) * 15 - 3,
+        size: Math.random() * 10 + 7,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.22,
+        shape: Math.random() > 0.5 ? 'pill' : 'circle'
+      }));
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.5;
+          p.vx *= 0.98;
+          p.rot += p.vRot;
+
+          if (p.y < canvas.height + 30) {
+            active = true;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.strokeStyle = '#3D3733';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            if (p.shape === 'pill') {
+              ctx.roundRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65, 4);
+            } else {
+              ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+
+        frame++;
+        if (active && frame < 135) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('dialog-modal').classList.contains('hidden')) {
+          closeDialog();
+        } else if (!document.getElementById('focus-modal').classList.contains('hidden')) {
+          closeFocusModal();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGroups();
+      renderCards();
+      updateTimerDisplays();
+    });
+  </script>
+</body>
+</html>
